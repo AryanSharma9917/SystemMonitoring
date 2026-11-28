@@ -11,7 +11,7 @@ services:
       - "8000"
       - --no-access-log
       - --proxy-headers
-      - --forwarded-allow-ips=*
+      - --forwarded-allow-ips=${MONITOR_TRUSTED_PROXY_IPS:-127.0.0.1,::1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7}
     environment:
       MONITOR_ENVIRONMENT: production
       MONITOR_SECURE_COOKIES: "true"
@@ -34,6 +34,8 @@ services:
     environment:
       MONITOR_DOMAIN: ${MONITOR_DOMAIN:?Set MONITOR_DOMAIN in .env}
       ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL in .env}
+      MONITOR_LOGIN_BODY_LIMIT_BYTES: ${MONITOR_LOGIN_BODY_LIMIT_BYTES:-4096}
+      MONITOR_REQUEST_BODY_LIMIT_BYTES: ${MONITOR_REQUEST_BODY_LIMIT_BYTES:-65536}
       NO_PROXY: fastapi,localhost,127.0.0.1
       no_proxy: fastapi,localhost,127.0.0.1
     volumes:

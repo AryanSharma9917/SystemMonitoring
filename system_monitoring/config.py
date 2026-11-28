@@ -22,6 +22,10 @@ class Settings(BaseSettings):
     admin_password: SecretStr | None = None
     secure_cookies: bool = False
     session_seconds: int = Field(default=28800, ge=300, le=86400)
+    login_attempt_limit: int = Field(default=5, ge=2, le=100)
+    login_window_seconds: int = Field(default=60, ge=10, le=3600)
+    login_body_limit_bytes: int = Field(default=4096, ge=2048, le=65536)
+    request_body_limit_bytes: int = Field(default=65536, ge=4096, le=1048576)
     webhook_url: SecretStr | None = None
     webhook_allow_private: bool = False
 
@@ -47,6 +51,8 @@ class Settings(BaseSettings):
                 )
         if self.environment == "production" and not self.secure_cookies:
             raise ValueError("Production requires secure cookies and HTTPS")
+        if self.login_body_limit_bytes > self.request_body_limit_bytes:
+            raise ValueError("The login body limit cannot exceed the general request body limit")
         return self
 
     approved_origins: list[str] = []

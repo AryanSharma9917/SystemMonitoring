@@ -21,6 +21,10 @@ webhook URLs and passwords in deployment secrets rather than source control.
 MONITOR_DOMAIN=monitor.example.com
 ACME_EMAIL=operations@example.com
 MONITOR_APPROVED_ORIGINS=["https://api.example.com"]
+MONITOR_LOGIN_ATTEMPT_LIMIT=5
+MONITOR_LOGIN_WINDOW_SECONDS=60
+MONITOR_LOGIN_BODY_LIMIT_BYTES=4096
+MONITOR_REQUEST_BODY_LIMIT_BYTES=65536
 GRAFANA_ADMIN_PASSWORD=choose-a-unique-secret
 # After the release exists, pin its immutable digest:
 # MONITOR_IMAGE=ghcr.io/aryansharma9917/systemmonitoring@sha256:...
@@ -52,8 +56,19 @@ should succeed. Sign in, register a noncritical approved target and confirm an a
 observation. Verify the certificate hostname, expiry and issuer in a browser.
 
 The application validates browser origins against the forwarded public scheme. Caddy
-is the trusted proxy in this topology. Do not put an untrusted proxy on the Compose
-network or forward client-supplied `X-Forwarded-*` values without replacing them.
+is the trusted proxy in this topology and replaces client-supplied `X-Forwarded-*`
+values before forwarding. Production Uvicorn accepts those headers only from loopback
+and private network ranges listed by `MONITOR_TRUSTED_PROXY_IPS`; direct public peers
+cannot select the login limiter identity with forwarding headers. Keep the application
+port unpublished and do not attach untrusted containers to the Compose network, because
+a peer inside a trusted private range can supply forwarding headers. If the Caddy
+connection uses a different network range, replace the trust list with that exact range
+rather than using `*`.
+
+Caddy rejects login bodies above `MONITOR_LOGIN_BODY_LIMIT_BYTES` and other API write
+bodies above `MONITOR_REQUEST_BODY_LIMIT_BYTES` before proxying them. The FastAPI
+application independently enforces the same streamed-body limits, including when it is
+run directly for local development. Recreate both services after changing a limit.
 
 ## Operate the installation
 

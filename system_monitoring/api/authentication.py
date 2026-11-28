@@ -3,7 +3,13 @@
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
-from system_monitoring.auth import COOKIE, require_admin, same_origin, token_hash
+from system_monitoring.auth import (
+    COOKIE,
+    normalize_client_source,
+    require_admin,
+    same_origin,
+    token_hash,
+)
 
 router = APIRouter(prefix="/api/auth", tags=["Administrator access"])
 
@@ -17,8 +23,12 @@ class Credentials(BaseModel):
 @router.post("/login")
 def login(request: Request, credentials: Credentials, response: Response):
     same_origin(request)
+    source = normalize_client_source(request.client.host if request.client else "unknown")
     result = request.app.state.authentication.login(
-        credentials.username, credentials.password.get_secret_value()
+        credentials.username,
+        credentials.password.get_secret_value(),
+        source,
+        request.state.request_id,
     )
     response.set_cookie(
         COOKIE,
