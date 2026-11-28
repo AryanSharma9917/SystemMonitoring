@@ -1,9 +1,8 @@
-# Publish version 2.0.1 after final review
+# Publish version 2.0.2 after final review
 
-Version 2.0.1 is a focused security and release-consistency patch. It updates affected
-Starlette and OpenTelemetry API dependency lines, audits locked runtime dependencies in
-CI, and adds regression coverage for Host, origin and static security-header handling.
-It also gives the post-2.0.0 changes on `main` a distinct application version.
+Version 2.0.2 is a focused authentication and ingress security release. It adds
+concurrency-safe per-source login admission, request-body limits, safer forwarded-header
+trust configuration, credential-free authentication audit events and regression coverage.
 
 ## Validate the release candidate
 
@@ -23,7 +22,7 @@ operational interfaces internal.
 ## Publish the patch release
 
 Package metadata, runtime metadata, changelog, lockfile and
-`docs/releases/v2.0.1.md` must agree before tagging. Do not modify or recreate the
+`docs/releases/v2.0.2.md` must agree before tagging. Do not modify or recreate the
 existing `v2.0.0` tag.
 
 After final validation and merge, create the annotated tag from the exact reviewed
@@ -32,8 +31,8 @@ After final validation and merge, create the annotated tag from the exact review
 ```bash
 git switch main
 git pull --ff-only
-git tag -a v2.0.1 -m "System Monitoring 2.0.1"
-git push origin v2.0.1
+git tag -a v2.0.2 -m "System Monitoring 2.0.2"
+git push origin v2.0.2
 ```
 
 The tag workflow repeats backend and container validation, publishes semver and commit

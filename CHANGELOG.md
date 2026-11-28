@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.0.2
+
+### Authentication and ingress security
+
+- Added bounded, per-source authentication rate limiting with concurrency-safe
+  admission and generic authentication failures.
+- Removed the administrator-wide login lockout behavior and added credential-free
+  authentication audit events.
+- Added independent login and write-request body limits, enforced for streamed bodies
+  by FastAPI and at the production Caddy boundary.
+- Restricted forwarded-header trust to configured proxy network ranges.
+- Expanded regression coverage for concurrent authentication, proxy trust, request
+  limits, reservation cleanup and related failure paths.
+
 ## 2.0.1
 
 ### Security baseline
