@@ -29,6 +29,7 @@ from system_monitoring.metrics import Metrics, ServiceCollector
 from system_monitoring.monitor import Monitor
 from system_monitoring.notifications import WebhookDelivery
 from system_monitoring.repository import Repository
+from system_monitoring.request_limits import RequestBodyLimitMiddleware
 from system_monitoring.storage import Database
 from system_monitoring.targets import TargetPolicy
 
@@ -94,6 +95,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(dashboard_router)
     register_repository_errors(app)
     register_error_handlers(app)
+    app.add_middleware(
+        RequestBodyLimitMiddleware,
+        login_limit=settings.login_body_limit_bytes,
+        request_limit=settings.request_body_limit_bytes,
+    )
 
     @app.get("/api/v1/about", tags=["About"], dependencies=[Depends(require_admin)])
     def root() -> dict[str, str]:

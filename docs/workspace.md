@@ -33,9 +33,29 @@ requests are rejected using the application's base URL.
 
 Mutating management requests also require `X-CSRF-Token`, obtained by sign-in or
 `GET /api/auth/session`. The workspace keeps it in memory, not browser local storage.
-Login checks the Origin header when supplied. Five failed attempts lock sign-in for
-one minute; this account-wide limit is persisted across restarts. Protect access to
-the local account-recovery command and the application data volume.
+Login checks the Origin header when supplied. Failed sign-ins are tracked in memory by
+the connection's client address. Five failures within the default 60-second window
+temporarily reject further attempts from that source and return `Retry-After`; successful
+authentication clears that source's failures. The state is capped at 4,096 sources and
+resets on application restart. It is not stored in the administrator record, so abuse
+from one remote source cannot lock every administrator connection. Concurrent attempts
+reserve slots before password verification, so in-flight work counts toward the same
+source budget without serializing password hashing across sources.
+
+Clients behind one NAT address share a failure budget. A legitimate administrator on a
+limited source can wait for `Retry-After`, use a different trusted network, or restart the
+single application process to clear only the in-memory limiter. Account recovery remains
+the interactive `python -m system_monitoring.admin --reset-password` command and revokes
+all sessions. Rotating source addresses can spread attempts across budgets, so the
+limiter complements rather than replaces strong passwords, PBKDF2 verification, TLS and
+network access controls. Protect the recovery command and application data volume.
+
+Login bodies are limited to 4 KiB by default, and other write requests to 64 KiB. The
+application counts streamed bodies even without `Content-Length`; oversized requests
+return 413 before endpoint parsing. The production Caddy ingress applies the same limits
+at the edge. If these values are customized, recreate both application and proxy
+containers so `MONITOR_LOGIN_BODY_LIMIT_BYTES` and
+`MONITOR_REQUEST_BODY_LIMIT_BYTES` remain aligned.
 
 ## API access
 
@@ -49,7 +69,7 @@ the local account-recovery command and the application data volume.
 - `/api/v1/about` returns the application metadata previously served at `/`.
 
 Authentication errors return 401; invalid CSRF/origin returns 403; sign-in throttling
-returns 429. An installation without an administrator returns 503 on sign-in and
+returns 429 with `Retry-After`; oversized bodies return 413. An installation without an administrator returns 503 on sign-in and
 continues to reject management access. There is no anonymous development bypass.
 The outage script signs in using credentials supplied securely through its process
 environment and signs out afterwards.

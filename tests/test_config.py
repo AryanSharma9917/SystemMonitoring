@@ -21,6 +21,11 @@ def test_settings_read_prefixed_environment_variables(monkeypatch, tmp_path):
         {"log_level": "TRACE"},
         {"database_path": ""},
         {"database_path": ":memory:"},
+        {"login_attempt_limit": 1},
+        {"login_window_seconds": 9},
+        {"login_body_limit_bytes": 1024},
+        {"request_body_limit_bytes": 2048},
+        {"login_body_limit_bytes": 8192, "request_body_limit_bytes": 4096},
     ],
 )
 def test_invalid_configuration_is_rejected(values):

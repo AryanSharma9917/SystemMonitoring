@@ -9,6 +9,19 @@
 	@operational path /health /ready /metrics
 	respond @operational 404
 
+	@login path /api/auth/login
+	request_body @login {
+		max_size {$MONITOR_LOGIN_BODY_LIMIT_BYTES:4096}
+	}
+
+	@api_write {
+		path /api/*
+		method POST PUT PATCH DELETE
+	}
+	request_body @api_write {
+		max_size {$MONITOR_REQUEST_BODY_LIMIT_BYTES:65536}
+	}
+
 	reverse_proxy fastapi:8000
 
 	header {

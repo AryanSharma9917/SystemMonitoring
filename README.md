@@ -14,7 +14,7 @@ light/dark appearance control.
 
 [Project website](https://aryansharma9917.github.io/SystemMonitoring/) ·
 [Installation and operations](website/guide.html) ·
-[Release notes](docs/releases/v2.0.1.md)
+[Release notes](docs/releases/v2.0.2.md)
 
 ## Start your workspace
 
@@ -174,6 +174,10 @@ Environment variables override `.env`. Never commit credentials; list values use
 | `MONITOR_ADMIN_PASSWORD` | unset | Optional initial bootstrap, minimum 12 characters |
 | `MONITOR_SECURE_COOKIES` | `false` | Require HTTPS for session cookies; mandatory in production |
 | `MONITOR_SESSION_SECONDS` | `28800` | Fixed session lifetime, from 5 minutes to 24 hours |
+| `MONITOR_LOGIN_ATTEMPT_LIMIT` | `5` | Failed sign-ins allowed per client source in one window, 2–100 |
+| `MONITOR_LOGIN_WINDOW_SECONDS` | `60` | Login failure window and temporary source cooldown, 10–3600 seconds |
+| `MONITOR_LOGIN_BODY_LIMIT_BYTES` | `4096` | Maximum login request body, 2048–65536 bytes |
+| `MONITOR_REQUEST_BODY_LIMIT_BYTES` | `65536` | Maximum other write-request body, 4096–1048576 bytes |
 | `MONITOR_WEBHOOK_URL` | unset | Optional secret generic webhook destination |
 | `MONITOR_WEBHOOK_ALLOW_PRIVATE` | `false` | Explicitly permit internal delivery; plain HTTP is restricted to internal IPs |
 | `MONITOR_ENVIRONMENT` | `development` | `development`, `demo`, or `production` |
@@ -190,6 +194,7 @@ Environment variables override `.env`. Never commit credentials; list values use
 | `GRAFANA_ADMIN_PASSWORD` | required | Initial Grafana password; distinct from application sign-in |
 | `API_PORT` / `PROMETHEUS_PORT` / `GRAFANA_PORT` | `8000` / `9090` / `3000` | Local port mappings |
 | `DEMO_PORT` | `8081` | Optional sample target's local control port |
+| `MONITOR_TRUSTED_PROXY_IPS` | private/loopback CIDRs | Compose-only Uvicorn trust list for the production Caddy network |
 
 Environment changes require `docker compose up -d`, rather than just `restart`.
 Changing bootstrap values does not change an existing account. Changing Grafana
