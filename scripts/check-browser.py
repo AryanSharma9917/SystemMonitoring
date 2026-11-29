@@ -219,16 +219,45 @@ def main():
                     page.reload()
                     expect(page.get_by_role("heading", name="Service overview")).to_be_visible()
                     expect(page.locator("html")).to_have_attribute("data-theme", "dark")
+                    for service_name in ("Payments API", "Status website", "Worker API"):
+                        expect(
+                            page.get_by_role("button", name=service_name, exact=True)
+                        ).to_be_visible()
+                    page.evaluate("window.scrollTo(0, 0)")
+                    page.mouse.move(5, 700)
+                    page.mouse.wheel(100, 0)
                     layout_deadline = time.monotonic() + 5
                     while True:
                         layout = page.evaluate(
-                            """() => ({
-                              viewport: window.innerWidth,
-                              page: document.documentElement.scrollWidth,
-                              overflowing: [...document.querySelectorAll('body *')]
+                            """() => {
+                              const viewport = window.innerWidth;
+                              const scrollingElement = document.scrollingElement;
+                              const tableScroll = document.querySelector(".table-scroll");
+                              const table = tableScroll?.querySelector("table");
+                              const tableScrollLeft = tableScroll?.scrollLeft ?? 0;
+                              if (tableScroll) tableScroll.scrollLeft = tableScrollLeft + 1;
+                              const tableScrollLeftAfterAttempt = tableScroll?.scrollLeft ?? 0;
+                              if (tableScroll) tableScroll.scrollLeft = tableScrollLeft;
+
+                              const describe = (element) => {
+                                if (!element) return null;
+                                const style = getComputedStyle(element);
+                                const box = element.getBoundingClientRect();
+                                return {
+                                  minWidth: style.minWidth,
+                                  width: style.width,
+                                  overflowX: style.overflowX,
+                                  clientWidth: element.clientWidth,
+                                  scrollWidth: element.scrollWidth,
+                                  left: box.left,
+                                  right: box.right,
+                                };
+                              };
+                              const overflowing = [...document.querySelectorAll("body *")]
+                                .filter((element) => !element.closest(".table-scroll"))
                                 .filter((element) => {
                                   const box = element.getBoundingClientRect();
-                                  return box.right > window.innerWidth + 1 || box.left < -1;
+                                  return box.right > viewport + 1 || box.left < -1;
                                 })
                                 .slice(0, 10)
                                 .map((element) => ({
@@ -237,17 +266,47 @@ def main():
                                   id: element.id,
                                   left: element.getBoundingClientRect().left,
                                   right: element.getBoundingClientRect().right,
-                                })),
-                            })"""
+                                }));
+                              return {
+                                viewport,
+                                page: document.documentElement.scrollWidth,
+                                body: document.body.scrollWidth,
+                                scrollingElement: scrollingElement.tagName,
+                                windowScrollX: window.scrollX,
+                                rootScrollLeft: scrollingElement.scrollLeft,
+                                main: describe(document.querySelector("main")),
+                                mainShell: describe(document.querySelector(".main-shell")),
+                                tableScroll: describe(tableScroll),
+                                table: describe(table),
+                                tableScrollLeft,
+                                tableScrollLeftAfterAttempt,
+                                overflowing,
+                              };
+                            }"""
                         )
-                        if layout["page"] <= layout["viewport"] + 1:
+                        page_scrolls = layout["windowScrollX"] > 0 or layout["rootScrollLeft"] > 0
+                        table_scrolls = (
+                            layout["tableScrollLeftAfterAttempt"] > layout["tableScrollLeft"]
+                        )
+                        table_is_contained = (
+                            layout["tableScroll"]
+                            and layout["tableScroll"]["left"] >= -1
+                            and layout["tableScroll"]["right"] <= layout["viewport"] + 1
+                        )
+                        if (
+                            not page_scrolls
+                            and not layout["overflowing"]
+                            and table_is_contained
+                            and table_scrolls
+                        ):
                             break
                         if time.monotonic() >= layout_deadline:
                             raise AssertionError(layout)
                         page.wait_for_timeout(50)
-                    assert page.locator(".table-scroll").first.evaluate(
-                        "element => element.scrollWidth > element.clientWidth"
+                    assert (
+                        layout["tableScroll"]["scrollWidth"] > layout["tableScroll"]["clientWidth"]
                     )
+                    page.evaluate("window.scrollTo(0, 0)")
                     mobile_image = page.locator("body").screenshot(
                         path=str(artifacts / "workspace-mobile.png")
                     )
