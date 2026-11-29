@@ -229,6 +229,18 @@ docs/                   Setup, architecture, demonstration and release planning
 website/                Static project site, product media and installation guide
 ```
 
+## License and Copyright
+
+Copyright © 2026 Aryan Sharma. All rights reserved.
+
+SystemMonitoring is proprietary software. No open-source
+license is granted for the original project source code.
+
+See [COPYRIGHT.md](COPYRIGHT.md) for further information.
+
+Third-party dependencies remain subject to their
+respective licenses.
+
 See [the roadmap](docs/roadmap.md), [release plan](docs/release.md), and
 [changelog](CHANGELOG.md). Historical images in `assets/` show the original version;
 current product media lives in `website/assets/` and is generated from the browser
