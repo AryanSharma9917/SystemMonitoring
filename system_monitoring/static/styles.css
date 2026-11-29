@@ -300,6 +300,7 @@ main {
   padding: 36px 38px 18px;
   max-width: 1640px;
   width: 100%;
+  min-width: 0;
   margin: 0 auto;
   flex: 1;
 }
