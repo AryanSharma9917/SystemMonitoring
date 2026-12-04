@@ -64,6 +64,7 @@ class Settings(BaseSettings):
     incident_retention_days: int = Field(default=365, ge=1, le=3650)
     notification_retention_days: int = Field(default=90, ge=1, le=3650)
     maintenance_batch_size: int = Field(default=500, ge=50, le=5000)
+    maintenance_interval_seconds: int = Field(default=3600, ge=1, le=86400)
 
     @field_validator("approved_origins", "private_origins")
     @classmethod

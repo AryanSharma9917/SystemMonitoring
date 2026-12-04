@@ -1,9 +1,11 @@
+import asyncio
 import sqlite3
 
 import pytest
 from fastapi.testclient import TestClient
 
 from system_monitoring.main import create_app
+from system_monitoring.monitor import Monitor
 
 
 def test_services_and_incidents_survive_application_restart(settings):
@@ -111,3 +113,38 @@ def test_stopped_scheduler_fails_readiness_without_breaking_liveness(settings):
         client.portal.call(application.state.monitor.stop)
         assert client.get("/ready").status_code == 503
         assert client.get("/health").status_code == 200
+
+
+def test_periodic_maintenance_runs_and_stops_cleanly(tmp_path, target_server):
+    import time
+
+    from system_monitoring.config import Settings
+
+    settings = Settings(
+        _env_file=None,
+        database_path=tmp_path / "periodic.sqlite3",
+        approved_origins=[target_server.url],
+        private_origins=[target_server.url],
+        scheduler_enabled=True,
+        maintenance_interval_seconds=1,
+        admin_password="test-operator-password",
+    )
+    application = create_app(settings)
+    with TestClient(application):
+        deadline = time.monotonic() + 4
+        while application.state.monitor.maintenance_last_run is None:
+            assert time.monotonic() < deadline, "Periodic maintenance did not run"
+            time.sleep(0.05)
+        assert application.state.monitor.maintenance_failures == 0
+    assert application.state.monitor.maintenance_task.done()
+
+
+def test_periodic_maintenance_errors_are_recorded_without_escaping():
+    def fail():
+        raise RuntimeError("maintenance unavailable")
+
+    monitor = Monitor(None, None, 1, maintenance=fail)
+    asyncio.run(monitor.run_maintenance())
+    assert monitor.maintenance_last_run is None
+    assert monitor.maintenance_failures == 1
+    assert monitor.maintenance_last_duration_seconds >= 0
