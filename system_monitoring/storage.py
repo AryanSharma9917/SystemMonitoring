@@ -1,11 +1,13 @@
 """SQLite schema and connection management for a single application instance."""
 
 import sqlite3
+import time
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 SCHEMA = (
     """CREATE TABLE services (
         id TEXT PRIMARY KEY,
@@ -40,6 +42,7 @@ class Database:
     def connect(self) -> Iterator[sqlite3.Connection]:
         connection = sqlite3.connect(self.path, timeout=5)
         connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA busy_timeout = 5000")
         connection.execute("PRAGMA foreign_keys = ON")
         try:
             with connection:
@@ -81,6 +84,50 @@ class Database:
             connection.execute("SELECT id FROM incidents LIMIT 1").fetchall()
             connection.execute("SELECT event_id FROM notifications LIMIT 1").fetchall()
             connection.execute("SELECT username FROM administrators LIMIT 1").fetchall()
+
+    def maintain(
+        self,
+        *,
+        incident_retention_days: int = 365,
+        notification_retention_days: int = 90,
+        batch_size: int = 500,
+    ) -> dict[str, int]:
+        """Run one bounded, repeatable pass without touching active work."""
+        now = time.time()
+        incident_cutoff = (
+            (datetime.now(UTC) - timedelta(days=incident_retention_days))
+            .isoformat(timespec="milliseconds")
+            .replace("+00:00", "Z")
+        )
+        notification_cutoff = (
+            (datetime.now(UTC) - timedelta(days=notification_retention_days))
+            .isoformat(timespec="milliseconds")
+            .replace("+00:00", "Z")
+        )
+        with self.connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            sessions = connection.execute(
+                "DELETE FROM sessions WHERE expires_at <= ? LIMIT ?", (now, batch_size)
+            ).rowcount
+            incidents = connection.execute(
+                """DELETE FROM incidents
+                WHERE resolved_at IS NOT NULL AND resolved_at < ? LIMIT ?""",
+                (incident_cutoff, batch_size),
+            ).rowcount
+            notifications = connection.execute(
+                """DELETE FROM notifications
+                WHERE status IN ('delivered', 'failed', 'cancelled')
+                  AND created_at < ? LIMIT ?""",
+                (notification_cutoff, batch_size),
+            ).rowcount
+        with closing(sqlite3.connect(self.path, timeout=5)) as connection:
+            checkpoint = connection.execute("PRAGMA wal_checkpoint(PASSIVE)").fetchone()
+        return {
+            "expired_sessions": sessions,
+            "resolved_incidents": incidents,
+            "terminal_notifications": notifications,
+            "wal_checkpointed_pages": checkpoint[1],
+        }
 
 
 # Each migration runs in the same transaction as its schema-version update.
@@ -134,5 +181,10 @@ MIGRATIONS = {
             reason TEXT
         )""",
         "CREATE INDEX checks_service_history ON checks(service_id, id DESC)",
+    ),
+    4: (
+        "CREATE INDEX sessions_expiry ON sessions(expires_at)",
+        "CREATE INDEX incidents_resolved_history ON incidents(resolved_at, opened_at)",
+        "CREATE INDEX notifications_retention ON notifications(status, created_at)",
     ),
 }

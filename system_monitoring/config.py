@@ -61,6 +61,9 @@ class Settings(BaseSettings):
     check_concurrency: int = Field(default=5, ge=1, le=20)
     service_limit: int = Field(default=100, ge=1, le=1000)
     history_per_service: int = Field(default=1000, ge=10, le=10000)
+    incident_retention_days: int = Field(default=365, ge=1, le=3650)
+    notification_retention_days: int = Field(default=90, ge=1, le=3650)
+    maintenance_batch_size: int = Field(default=500, ge=50, le=5000)
 
     @field_validator("approved_origins", "private_origins")
     @classmethod
