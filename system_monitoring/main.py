@@ -61,6 +61,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         await run_in_threadpool(database.initialize)
+        maintenance = await run_in_threadpool(
+            database.maintain,
+            incident_retention_days=settings.incident_retention_days,
+            notification_retention_days=settings.notification_retention_days,
+            batch_size=settings.maintenance_batch_size,
+        )
+        logging.getLogger("system_monitoring.storage").info(
+            "Database maintenance completed", extra=maintenance
+        )
         await run_in_threadpool(authentication.bootstrap)
         logging.getLogger("system_monitoring").info("Application storage initialized")
         if settings.scheduler_enabled:

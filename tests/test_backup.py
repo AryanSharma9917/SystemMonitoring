@@ -40,7 +40,7 @@ def test_live_wal_snapshot_and_restore_preserve_history_and_revoke_sessions(sett
             connection.commit()
             assert settings.database_path.with_suffix(".sqlite3-wal").stat().st_size > 0
             backup = tmp_path / "backup.sqlite3"
-            assert snapshot(settings.database_path, backup) == 3
+            assert snapshot(settings.database_path, backup) == 4
         assert os.stat(backup).st_mode & 0o777 == 0o600
         restored = tmp_path / "restored.sqlite3"
         snapshot(backup, restored, restore=True)
@@ -82,7 +82,7 @@ def test_backup_upgrade_and_rollback_to_previous_schema(tmp_path, version):
     snapshot(previous, backup)
     Database(previous).initialize()
     with closing(sqlite3.connect(previous)) as connection:
-        assert connection.execute("PRAGMA user_version").fetchone()[0] == 3
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 4
         assert connection.execute("SELECT reason FROM incidents").fetchone()[0] == "Timeout"
     rollback = tmp_path / "rollback.sqlite3"
     snapshot(backup, rollback, restore=True)

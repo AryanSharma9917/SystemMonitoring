@@ -144,12 +144,22 @@ not host-wide utilization. The workspace provides durable [webhook delivery](not
 
 ## Storage
 
-Schema version 3 preserves inventory, observations, incidents and leases while
-adding administrator sessions, an incident notification outbox and availability
-epochs.
+Schema version 4 preserves inventory, observations, incidents and leases while
+adding administrator sessions, an incident notification outbox, availability
+epochs and maintenance indexes. Observations are bounded by
+`MONITOR_HISTORY_PER_SERVICE`; resolved incidents and terminal notification rows
+are retained for configurable periods. Active incidents and pending or retryable
+notifications are never removed automatically.
 Migrations and their version update commit together. An incompatible/newer schema
 prevents startup. Back up before upgrading and keep the old image for rollback;
 rollback requires restoring the matching database backup, not downgrading in place.
+
+The application runs one bounded maintenance pass during startup. It removes expired
+sessions, old resolved incidents and old terminal (`delivered`, `failed` or
+`cancelled`) notifications, then requests a passive WAL checkpoint. The pass is
+repeatable and logs row counts. It does not run `VACUUM` or block monitoring for an
+unbounded cleanup operation. Run the application periodically if a long-lived
+installation needs session cleanup without restarts.
 
 For an offline backup, stop the application before copying the full application
 volume, then restart it. For an online backup, use the included command rather than

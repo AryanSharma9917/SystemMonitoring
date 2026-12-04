@@ -190,6 +190,9 @@ Environment variables override `.env`. Never commit credentials; list values use
 | `MONITOR_CHECK_CONCURRENCY` | `5` | Concurrent probes, 1–20 |
 | `MONITOR_SERVICE_LIMIT` | `100` | Inventory limit, 1–1000 |
 | `MONITOR_HISTORY_PER_SERVICE` | `1000` | Retained observations per service, 10–10000 |
+| `MONITOR_INCIDENT_RETENTION_DAYS` | `365` | Resolved incident retention; active incidents are never removed |
+| `MONITOR_NOTIFICATION_RETENTION_DAYS` | `90` | Terminal webhook event retention; pending deliveries are never removed |
+| `MONITOR_MAINTENANCE_BATCH_SIZE` | `500` | Maximum rows removed by one startup maintenance pass, 50–5000 |
 | `GRAFANA_ADMIN_USER` | `admin` | Initial Grafana administrator |
 | `GRAFANA_ADMIN_PASSWORD` | required | Initial Grafana password; distinct from application sign-in |
 | `API_PORT` / `PROMETHEUS_PORT` / `GRAFANA_PORT` | `8000` / `9090` / `3000` | Local port mappings |
