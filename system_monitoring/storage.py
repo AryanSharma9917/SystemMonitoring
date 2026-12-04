@@ -107,17 +107,27 @@ class Database:
         with self.connect() as connection:
             connection.execute("BEGIN IMMEDIATE")
             sessions = connection.execute(
-                "DELETE FROM sessions WHERE expires_at <= ? LIMIT ?", (now, batch_size)
+                """DELETE FROM sessions
+                WHERE rowid IN (
+                    SELECT rowid FROM sessions WHERE expires_at <= ? LIMIT ?
+                )""",
+                (now, batch_size),
             ).rowcount
             incidents = connection.execute(
                 """DELETE FROM incidents
-                WHERE resolved_at IS NOT NULL AND resolved_at < ? LIMIT ?""",
+                WHERE rowid IN (
+                    SELECT rowid FROM incidents
+                    WHERE resolved_at IS NOT NULL AND resolved_at < ? LIMIT ?
+                )""",
                 (incident_cutoff, batch_size),
             ).rowcount
             notifications = connection.execute(
                 """DELETE FROM notifications
-                WHERE status IN ('delivered', 'failed', 'cancelled')
-                  AND created_at < ? LIMIT ?""",
+                WHERE rowid IN (
+                    SELECT rowid FROM notifications
+                    WHERE status IN ('delivered', 'failed', 'cancelled')
+                      AND created_at < ? LIMIT ?
+                )""",
                 (notification_cutoff, batch_size),
             ).rowcount
         with closing(sqlite3.connect(self.path, timeout=5)) as connection:
