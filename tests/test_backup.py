@@ -87,14 +87,10 @@ def test_backup_upgrade_and_rollback_to_previous_schema(tmp_path, version):
     with closing(sqlite3.connect(previous)) as connection:
         assert connection.execute("PRAGMA user_version").fetchone()[0] == 4
         assert connection.execute("SELECT reason FROM incidents").fetchone()[0] == "Timeout"
-        indexes = {
-            row[1]
-            for row in connection.execute("PRAGMA index_list(sessions)").fetchall()
-        }
+        indexes = {row[1] for row in connection.execute("PRAGMA index_list(sessions)").fetchall()}
         assert "sessions_expiry" in indexes
         indexes = {
-            row[1]
-            for row in connection.execute("PRAGMA index_list(notifications)").fetchall()
+            row[1] for row in connection.execute("PRAGMA index_list(notifications)").fetchall()
         }
         assert "notifications_retention" in indexes
     rollback = tmp_path / "rollback.sqlite3"
