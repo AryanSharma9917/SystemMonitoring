@@ -10,7 +10,7 @@ def test_root_describes_application(client):
     response = client.get("/api/v1/about")
     assert response.status_code == 200
     assert response.json()["name"] == "System Monitoring"
-    assert response.json()["version"] == "2.0.2"
+    assert response.json()["version"] == "2.1.0"
     assert response.json()["docs"] == "/docs"
 
 
