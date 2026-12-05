@@ -7,7 +7,9 @@ away from the server.
 
 ## Database maintenance
 
-Each application startup performs one bounded maintenance pass. It removes expired
+Each application startup performs one bounded maintenance pass, then the monitoring
+scheduler repeats it at `MONITOR_MAINTENANCE_INTERVAL_SECONDS` (default one hour).
+It removes expired
 sessions, resolved incidents older than `MONITOR_INCIDENT_RETENTION_DAYS`, and
 terminal notification rows older than `MONITOR_NOTIFICATION_RETENTION_DAYS`.
 Active incidents and pending or retryable notifications are preserved. The pass is
@@ -15,9 +17,9 @@ safe to repeat and requests a passive WAL checkpoint; it does not run destructiv
 `VACUUM` operations. The batch limit is controlled by
 `MONITOR_MAINTENANCE_BATCH_SIZE`.
 
-For high-volume installations, schedule a controlled restart during a maintenance
-window and monitor cleanup counts, database size and WAL size. Back up before changing
-retention settings. Retention removes historical records, so do not use it as a
+For high-volume installations, monitor cleanup counts, database size and WAL size;
+the periodic pass avoids requiring restarts solely for retention. Back up before
+changing retention settings. Retention removes historical records, so do not use it as a
 substitute for an archival policy.
 
 ## Create a consistent backup
