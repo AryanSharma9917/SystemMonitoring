@@ -329,6 +329,10 @@ async function render() {
       ),
     );
   $("#view").setAttribute("aria-busy", "true");
+  if (["detail", "incidents", "notifications"].includes(state.page)) {
+    $("#view").innerHTML =
+      '<div class="loading" role="status">Loading the latest observations…</div>';
+  }
   try {
     if (state.page === "overview")
       $("#view").innerHTML =
