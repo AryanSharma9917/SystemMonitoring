@@ -50,23 +50,42 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     authentication = Authentication(database, settings)
     delivery = WebhookDelivery(database, settings)
-    monitor = Monitor(repository, HttpChecker(policy), settings.check_concurrency)
+
+    def maintain() -> dict[str, int]:
+        return database.maintain(
+            incident_retention_days=settings.incident_retention_days,
+            notification_retention_days=settings.notification_retention_days,
+            batch_size=settings.maintenance_batch_size,
+        )
+
+    monitor = Monitor(
+        repository,
+        HttpChecker(policy),
+        settings.check_concurrency,
+        maintenance=maintain,
+        maintenance_interval_seconds=settings.maintenance_interval_seconds,
+    )
     metrics.registry.register(ServiceCollector(repository))
     Gauge(
         "monitor_scheduler_last_tick_timestamp_seconds",
         "Last successful scheduler tick.",
         registry=metrics.registry,
     ).set_function(lambda: monitor.last_tick or 0)
+    Gauge(
+        "monitor_database_maintenance_last_run_timestamp_seconds",
+        "Last successful periodic database maintenance run.",
+        registry=metrics.registry,
+    ).set_function(lambda: monitor.maintenance_last_run or 0)
+    Gauge(
+        "monitor_database_maintenance_failures_total",
+        "Periodic database maintenance failures since process start.",
+        registry=metrics.registry,
+    ).set_function(lambda: monitor.maintenance_failures)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         await run_in_threadpool(database.initialize)
-        maintenance = await run_in_threadpool(
-            database.maintain,
-            incident_retention_days=settings.incident_retention_days,
-            notification_retention_days=settings.notification_retention_days,
-            batch_size=settings.maintenance_batch_size,
-        )
+        maintenance = await run_in_threadpool(maintain)
         logging.getLogger("system_monitoring.storage").info(
             "Database maintenance completed", extra=maintenance
         )

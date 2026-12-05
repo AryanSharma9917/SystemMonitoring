@@ -154,12 +154,15 @@ Migrations and their version update commit together. An incompatible/newer schem
 prevents startup. Back up before upgrading and keep the old image for rollback;
 rollback requires restoring the matching database backup, not downgrading in place.
 
-The application runs one bounded maintenance pass during startup. It removes expired
-sessions, old resolved incidents and old terminal (`delivered`, `failed` or
-`cancelled`) notifications, then requests a passive WAL checkpoint. The pass is
-repeatable and logs row counts. It does not run `VACUUM` or block monitoring for an
-unbounded cleanup operation. Run the application periodically if a long-lived
-installation needs session cleanup without restarts.
+The application runs one bounded maintenance pass during startup and repeats it from
+the existing monitoring scheduler every `MONITOR_MAINTENANCE_INTERVAL_SECONDS`
+(default one hour). Only one pass can run at a time, and cleanup runs in a worker
+thread so health checks and webhook delivery are not held behind the database work.
+It removes expired sessions, old resolved incidents and old terminal (`delivered`,
+`failed` or `cancelled`) notifications, then requests a passive WAL checkpoint. The
+pass is repeatable, logs row counts, and records success/failure metrics. It does not
+run `VACUUM` or perform unbounded cleanup. A failed pass is logged and retried on the
+next interval; it does not block application shutdown.
 
 For an offline backup, stop the application before copying the full application
 volume, then restart it. For an online backup, use the included command rather than
