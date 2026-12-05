@@ -40,9 +40,15 @@ alert tuning and maintenance. Multi-tenant accounts, billing, distributed collec
 and AI diagnosis need later implementation and operational validation.
 
 
-## Security patch — prepared, publish after final review
+## Security patch — implemented and published
 
-Version 2.0.1 updates affected framework dependencies, adds locked runtime dependency
-auditing and extends security regression coverage. After review and merge, validate the
-exact `main` commit before creating the `v2.0.1` tag. The existing `v2.0.0` tag remains
-unchanged. See the [release plan](release.md).
+Versions 2.0.1 and 2.0.2 updated dependencies, authentication, request limits and
+forwarded-header trust. The published tags remain unchanged. See the [release plan](release.md).
+
+## Self-hosted product completion — implemented, release candidate pending
+
+Periodic maintenance, recovery guidance, operator loading feedback, installation
+configuration consistency and CI runtime maintenance are complete on reviewed branches.
+The v2.1.0 release candidate must pass its final validation before publication. The
+product remains a single-instance self-hosted deployment without HA, multi-tenancy,
+billing or formal SLA guarantees.

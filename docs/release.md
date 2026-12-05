@@ -1,8 +1,8 @@
-# Publish version 2.0.2 after final review
+# Publish version 2.1.0 after final review
 
-Version 2.0.2 is a focused authentication and ingress security release. It adds
-concurrency-safe per-source login admission, request-body limits, safer forwarded-header
-trust configuration, credential-free authentication audit events and regression coverage.
+Version 2.1.0 completes the first self-hosted product milestone. It adds periodic
+maintenance, operator loading feedback, installation consistency, recovery guidance and
+reviewed CI runtime updates while preserving the existing monitoring and security model.
 
 ## Validate the release candidate
 
@@ -22,8 +22,8 @@ operational interfaces internal.
 ## Publish the patch release
 
 Package metadata, runtime metadata, changelog, lockfile and
-`docs/releases/v2.0.2.md` must agree before tagging. Do not modify or recreate the
-existing `v2.0.0` tag.
+`docs/releases/v2.1.0.md` must agree before tagging. Do not modify or recreate the
+existing `v2.0.2` or earlier tags.
 
 After final validation and merge, create the annotated tag from the exact reviewed
 `main` commit and push it only with the project owner's approval:
@@ -31,8 +31,8 @@ After final validation and merge, create the annotated tag from the exact review
 ```bash
 git switch main
 git pull --ff-only
-git tag -a v2.0.2 -m "System Monitoring 2.0.2"
-git push origin v2.0.2
+git tag -a v2.1.0 -m "System Monitoring 2.1.0"
+git push origin v2.1.0
 ```
 
 The tag workflow repeats backend and container validation, publishes semver and commit

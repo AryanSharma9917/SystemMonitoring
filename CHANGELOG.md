@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.1.0
+
+### Self-hosted product completion
+
+- Added periodic bounded database maintenance with failure metrics and graceful
+  scheduler lifecycle handling.
+- Improved asynchronous workspace loading feedback and documented the supported
+  operator workflows.
+- Aligned Compose and environment examples with retention and maintenance settings.
+- Added production security assessment, recovery exercises and operational runbooks.
+- Updated CI actions for the current GitHub Actions runner runtime.
+
+This release remains scoped to one isolated self-hosted installation with one
+administrator and one application process. It does not add high availability,
+multi-tenancy, billing or formal SLA guarantees.
+
 ## 2.0.2
 
 ### Authentication and ingress security
