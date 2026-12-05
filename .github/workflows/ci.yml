@@ -12,8 +12,8 @@ jobs:
   application:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           version: "0.12.23"
       - name: Install Python and locked dependencies
@@ -38,13 +38,13 @@ jobs:
         run: uv run --locked python scripts/check-website.py --artifacts website-artifacts
       - name: Preserve browser screenshots
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: monitoring-workspace
           path: browser-artifacts/
       - name: Preserve website screenshots
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: project-website
           path: website-artifacts/
