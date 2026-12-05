@@ -13,8 +13,8 @@ jobs:
   validate-and-publish:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v10
         with:
           version: "0.12.23"
       - name: Match the tag to the application version
