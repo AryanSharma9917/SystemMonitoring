@@ -64,14 +64,17 @@ def test_live_wal_snapshot_and_restore_preserve_history_and_revoke_sessions(sett
             assert recovered.get("/api/v1/services").json()[0]["id"] == service["id"]
 
 
-@pytest.mark.parametrize("version", [1, 2])
+@pytest.mark.parametrize("version", [1, 2, 3])
 def test_backup_upgrade_and_rollback_to_previous_schema(tmp_path, version):
     previous, backup = tmp_path / "previous.sqlite3", tmp_path / "backup.sqlite3"
     with closing(sqlite3.connect(previous)) as connection:
         for statement in SCHEMA:
             connection.execute(statement)
-        if version == 2:
+        if version >= 2:
             for statement in MIGRATIONS[2]:
+                connection.execute(statement)
+        if version >= 3:
+            for statement in MIGRATIONS[3]:
                 connection.execute(statement)
         connection.execute(f"PRAGMA user_version={version}")
         connection.execute(
@@ -84,6 +87,12 @@ def test_backup_upgrade_and_rollback_to_previous_schema(tmp_path, version):
     with closing(sqlite3.connect(previous)) as connection:
         assert connection.execute("PRAGMA user_version").fetchone()[0] == 4
         assert connection.execute("SELECT reason FROM incidents").fetchone()[0] == "Timeout"
+        indexes = {row[1] for row in connection.execute("PRAGMA index_list(sessions)").fetchall()}
+        assert "sessions_expiry" in indexes
+        indexes = {
+            row[1] for row in connection.execute("PRAGMA index_list(notifications)").fetchall()
+        }
+        assert "notifications_retention" in indexes
     rollback = tmp_path / "rollback.sqlite3"
     snapshot(backup, rollback, restore=True)
     with closing(sqlite3.connect(rollback)) as connection:
