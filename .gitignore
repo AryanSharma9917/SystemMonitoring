@@ -18,3 +18,7 @@ var/
 *.p
 
 browser-artifacts/
+
+# Local SystemMonitoring operations
+/scripts/local-monitor.sh
+/compose.grafana-local.yml
